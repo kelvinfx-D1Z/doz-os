@@ -88,6 +88,8 @@ export interface Invoice {
   vatRate: number;
   targetNet: number | null;
   detailLevel: string;
+  /** The date on the face of the invoice — editable, unlike the code. */
+  issuedDate: string | null;
   dueDate: string | null;
   quotationId: string | null;
   createdAt: string;
@@ -728,7 +730,10 @@ function InvoiceRow({
           </div>
           <p className="mt-1.5 text-sm font-semibold">{inv.title || inv.account?.name || "Untitled invoice"}</p>
           <p className="text-xs text-muted-foreground">
-            {inv.account?.name ?? "No client"} · {formatDate(inv.createdAt)}
+            {/* The date on the document, not the day the row was made. Once
+                an invoice can be dated by hand the two part company, and the
+                list should agree with what the client is holding. */}
+            {inv.account?.name ?? "No client"} · {formatDate(inv.issuedDate ?? inv.createdAt)}
             {inv.lines.length > 0 && ` · ${inv.lines.length} line item${inv.lines.length === 1 ? "" : "s"}`}
           </p>
         </div>

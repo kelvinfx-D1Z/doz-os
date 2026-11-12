@@ -122,6 +122,8 @@ export interface EditableDocument {
   targetNet: number | null;
   /** Invoices only; quotations carry `validUntil` instead. */
   dueDate?: string | null;
+  /** The date on the face of an invoice. Quotations do not carry one. */
+  issuedDate?: string | null;
   account: { id: string } | null;
   project: { id: string } | null;
   lines: Array<{
@@ -197,6 +199,9 @@ export function DocumentBuilder({
   const [eventStart, setEventStart] = useState(toDateInputValue(initialDocument?.eventStart));
   const [eventEnd, setEventEnd] = useState(toDateInputValue(initialDocument?.eventEnd));
   const [dueDate, setDueDate] = useState(toDateInputValue(initialDocument?.dueDate));
+  // The date the client reads at the top of the invoice. Blank on a new one
+  // means today, which is what the server already defaults to.
+  const [issuedDate, setIssuedDate] = useState(toDateInputValue(initialDocument?.issuedDate));
   const [validUntil, setValidUntil] = useState(toDateInputValue(initialDocument?.validUntil));
   const [lines, setLines] = useState<BuilderLine[]>(
     initialDocument ? linesFromDocument(initialDocument) : [emptyLine()],
@@ -490,6 +495,7 @@ export function DocumentBuilder({
     setEventStart("");
     setEventEnd("");
     setDueDate("");
+    setIssuedDate("");
     setValidUntil("");
     setLines([emptyLine()]);
     setDetailLevel("SUMMARY");
@@ -537,6 +543,9 @@ export function DocumentBuilder({
         } else {
           body.invoiceId = initialDocument.id;
           body.dueDate = dueDate || undefined;
+          // Sent only when he set one, so an edit that does not touch the
+          // date leaves it where it was.
+          if (issuedDate) body.issuedDate = issuedDate;
         }
         r = await fetch(
           quotation ? "/api/doz/documents/quotations" : "/api/doz/documents/invoices",
@@ -551,6 +560,7 @@ export function DocumentBuilder({
           body.validUntil = validUntil || undefined;
         } else {
           body.dueDate = dueDate || undefined;
+          if (issuedDate) body.issuedDate = issuedDate;
         }
         const endpoint =
           docType === "QUOTATION" ? "/api/doz/documents/quotations" : "/api/doz/documents/invoices";
@@ -676,6 +686,20 @@ export function DocumentBuilder({
               <Label htmlFor="doc-event-end">Event end</Label>
               <Input id="doc-event-end" type="date" value={eventEnd} onChange={(e) => setEventEnd(e.target.value)} />
             </div>
+            {docType === "INVOICE" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="doc-issued">Invoice date</Label>
+                <Input
+                  id="doc-issued"
+                  type="date"
+                  value={issuedDate}
+                  onChange={(e) => setIssuedDate(e.target.value)}
+                />
+                <p className="text-[10px] text-muted-foreground">
+                  What the client reads at the top. Leave blank on a new invoice for today.
+                </p>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="doc-due">{docType === "QUOTATION" ? "Valid until" : "Due date"}</Label>
               <Input

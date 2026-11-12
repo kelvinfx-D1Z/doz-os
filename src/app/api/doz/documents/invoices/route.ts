@@ -5,6 +5,7 @@ import { nextDocumentCode } from "@/lib/document-code";
 import { duplicateInvoiceData, duplicateLines, nextCopyTitle, stripCopySuffix } from "@/lib/document-duplicate";
 import { parseDocumentBody } from "@/lib/document-request";
 import { lineAmount } from "@/lib/document-math";
+import { readInvoiceDate, dueDateIsSane, DUE_BEFORE_ISSUED_MESSAGE } from "@/lib/document-dates";
 import {
   isInvoiceContentEditable,
   INVOICE_LOCKED_MESSAGE,
@@ -137,6 +138,11 @@ export async function POST(req: Request) {
         grossUpRate,
         targetNet,
         paymentTerms: body.paymentTerms ? String(body.paymentTerms).trim() : null,
+        // Absent means today, which is the schema default and the common case.
+        ...(() => {
+          const read = readInvoiceDate(body.issuedDate);
+          return read.kind === "date" ? { issuedDate: read.value } : {};
+        })(),
         dueDate: body.dueDate ? new Date(body.dueDate) : null,
         quotationId: body.quotationId || null,
         lines: {
@@ -199,6 +205,18 @@ export async function PATCH(req: Request) {
     const { lines, subtotal, discount, vatRate, whtRate, vatWithheldAtSource, grossUpRate, targetNet, tax } =
       parsed;
 
+    const read = readInvoiceDate(body.issuedDate);
+    if (read.kind === "error") {
+      return NextResponse.json({ error: read.message }, { status: 400 });
+    }
+    const issuedDate = read.kind === "date" ? read.value : null;
+    // An invoice that falls due before it was raised is overdue the day it
+    // is sent. See src/lib/document-dates.ts.
+    const effectiveIssued = issuedDate ?? existing.issuedDate;
+    if (body.dueDate && effectiveIssued && !dueDateIsSane(effectiveIssued, body.dueDate as string)) {
+      return NextResponse.json({ error: DUE_BEFORE_ISSUED_MESSAGE }, { status: 400 });
+    }
+
     let updated;
     try {
       updated = await db.$transaction(async (tx) => {
@@ -237,6 +255,9 @@ export async function PATCH(req: Request) {
               typeof body.paymentTerms === "string"
                 ? body.paymentTerms.trim() || null
                 : existing.paymentTerms,
+            // Only moved when the caller sent one; an invoice keeps its date
+            // through an edit that does not mention it.
+            ...(issuedDate !== undefined && issuedDate !== null ? { issuedDate } : {}),
             dueDate: body.dueDate ? new Date(body.dueDate) : null,
             // Never touched: `code` is minted once from a reserved sequence
             // and must never move, and `status` stays where it is — an
