@@ -1640,7 +1640,7 @@ function AddMemberDialog({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@digitonezero.com"
+                placeholder="name@d1zmedia.com"
                 required
               />
             </div>
@@ -1949,7 +1949,7 @@ function EditMemberDialog({
                 disabled={isSelf}
                 readOnly={isSelf}
                 autoComplete="off"
-                placeholder="name@digitonezero.com"
+                placeholder="name@d1zmedia.com"
               />
               <p className="text-[11px] text-muted-foreground">
                 {isSelf

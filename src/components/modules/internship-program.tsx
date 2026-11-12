@@ -883,7 +883,7 @@ function AddInternDialog({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="intern@digitonezero.com"
+              placeholder="name@d1zmedia.com"
               className="mt-1"
             />
           </div>
