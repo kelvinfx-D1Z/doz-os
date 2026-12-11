@@ -16,7 +16,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatNGN, formatDate } from "@/lib/format";
 import { collectableAmount, MONEY_EPSILON } from "@/lib/received-allocation";
 import { isInvoiceContentEditable } from "@/lib/document-editability";
-import { FileText, Plus, Loader2, ExternalLink, ArrowRightLeft, Banknote, Trash2, Send, Receipt as ReceiptIcon, Pencil, Copy, Wallet, Building2, AlertTriangle } from "lucide-react";
+import { FileText, Plus, Loader2, ExternalLink, ArrowRightLeft, Banknote, Trash2, Send, Receipt as ReceiptIcon, Pencil, Copy, Wallet, Building2, AlertTriangle, Sheet as SheetIcon } from "lucide-react";
 import { toast } from "sonner";
 import { DocumentBuilder, type EditableDocument } from "@/components/modules/documents/document-builder";
 import { CatalogueEditor } from "@/components/modules/documents/catalogue-editor";
@@ -747,6 +747,17 @@ function InvoiceRow({
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
         <Button size="sm" variant="outline" className="h-7 gap-1.5" onClick={() => openDocument("invoice", inv.id)}>
           <ExternalLink className="h-3.5 w-3.5" /> Open
+        </Button>
+        {/* The numbers with their formulas, no letterhead — a working copy
+            he can change and have recalculate. Every invoice has one. */}
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 gap-1.5"
+          onClick={() => { window.location.href = `/api/doz/documents/invoices/export?id=${inv.id}`; }}
+          title="Download as a spreadsheet with live formulas"
+        >
+          <SheetIcon className="h-3.5 w-3.5" /> Excel
         </Button>
         {canEdit && (
           <Button size="sm" variant="outline" className="h-7 gap-1.5" disabled={busy} onClick={onEdit}>
